@@ -1,0 +1,139 @@
+﻿<mah:MetroWindow x:Class="LogAnalyzer.Wpf.Views.MainView"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+                 xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+                 xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                 mc:Ignorable="d"
+                 Title="Анализатор логов"
+                 Height="750"
+                 Width="1150"
+                 GlowBrush="{DynamicResource AccentColorBrush}"
+                 WindowTransitionsEnabled="True">
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <!-- Верхняя панель -->
+            <RowDefinition Height="*"/>
+            <!-- Таблица -->
+            <RowDefinition Height="Auto"/>
+            <!-- Статистика -->
+        </Grid.RowDefinitions>
+
+        <!-- 🔹 Верхняя панель (2 строки: кнопки + фильтры) -->
+        <StackPanel Grid.Row="0" Orientation="Vertical" Margin="0 0 0 8">
+
+            <!-- 🔸 Первая линия: кнопки управления -->
+            <StackPanel Orientation="Horizontal" Margin="0 0 0 6">
+                <TextBox Width="350" Height="28"
+                         Margin="0 0 8 0"
+                         VerticalAlignment="Center"
+                         Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Путь к папке с логами"/>
+
+                <Button Content="Обзор" Command="{Binding BrowseCommand}" Margin="0 0 8 0" Height="28" MinWidth="80"/>
+                <Button Content="Обновить" Command="{Binding RefreshCommand}" Margin="0 0 8 0" Height="28" MinWidth="80"/>
+                <Button Content="График" Margin="0 0 8 0" Click="ShowChart_Click" Height="28" MinWidth="80"/>
+                <Button Content="Тема" Margin="0 0 8 0" Click="ToggleTheme_Click" Height="28" MinWidth="80"/>
+                <Button Content="Экспорт JSON" Margin="0 0 8 0" Click="ExportJson_Click" Height="28" MinWidth="100"/>
+                <Button Content="Экспорт CSV" Margin="0 0 8 0" Click="ExportCsv_Click" Height="28" MinWidth="100"/>
+            </StackPanel>
+
+            <!-- 🔸 Вторая линия: фильтры и поиск -->
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Фильтр по уровню:" VerticalAlignment="Center" Margin="0 0 5 0"/>
+                <ComboBox Width="140"
+                          Height="26"
+                          ItemsSource="{Binding LogLevels}"
+                          SelectedItem="{Binding SelectedLevel}"
+                          DisplayMemberPath="."
+                          Margin="0 0 15 0"/>
+
+                <TextBlock Text="Дата:" VerticalAlignment="Center" Margin="0 0 5 0"/>
+                <DatePicker SelectedDate="{Binding SelectedDate}" Width="150" Height="26" Margin="0 0 15 0"/>
+
+                <TextBlock Text="Поиск:" VerticalAlignment="Center" Margin="0 0 5 0"/>
+                <TextBox Width="200" Height="26"
+                         VerticalAlignment="Center"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- 📋 Основная таблица -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="400"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Таблица логов -->
+            <DataGrid ItemsSource="{Binding Events}"
+                      SelectedItem="{Binding Selected}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      EnableRowVirtualization="True"
+                      AlternatingRowBackground="#11FFFFFF"
+                      GridLinesVisibility="Horizontal"
+                      RowHeight="28"
+                      SelectionMode="Single"
+                      SelectionUnit="FullRow"
+                      FontSize="13"
+                      Margin="0,0,8,0">
+
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Level}" Value="Information">
+                                <Setter Property="Background" Value="#FFDCF5DC"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Level}" Value="Warning">
+                                <Setter Property="Background" Value="#FFFFF3CD"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Level}" Value="Error">
+                                <Setter Property="Background" Value="#FFF8D7DA"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Level}" Value="Critical">
+                                <Setter Property="Background" Value="#FFF5C6CB"/>
+                                <Setter Property="FontWeight" Value="Bold"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Время (UTC)" Binding="{Binding TimestampUtc}" Width="160"/>
+                    <DataGridTextColumn Header="Уровень" Binding="{Binding Level}" Width="100"/>
+                    <DataGridTextColumn Header="Источник" Binding="{Binding Source}" Width="160"/>
+                    <DataGridTextColumn Header="Сообщение" Binding="{Binding Message}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <!-- Детали события -->
+            <Border Grid.Column="1" Padding="10" Background="#0F000000" CornerRadius="8">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <TextBlock Text="Детали события" FontWeight="Bold" FontSize="16" Margin="0 0 0 10"/>
+                        <TextBlock Text="{Binding Selected.Message}" TextWrapping="Wrap" Margin="0 0 10 10"/>
+                        <TextBlock Text="Источник:" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding Selected.Source}" Margin="0 0 0 10"/>
+                        <TextBlock Text="Исключение:" FontWeight="SemiBold" Margin="0 0 5 0"/>
+                        <TextBox Text="{Binding Selected.Exception.StackTrace}"
+                                 TextWrapping="Wrap" AcceptsReturn="True"
+                                 Height="220" FontFamily="Consolas" FontSize="12"
+                                 Background="#08000000"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- 📊 Нижняя панель статистики -->
+        <Border Grid.Row="2" Padding="8" Background="#10000000" CornerRadius="4" Margin="0 8 0 0">
+            <TextBlock Text="{Binding StatsSummary}"
+                       FontWeight="SemiBold"
+                       FontSize="13"
+                       TextAlignment="Center"
+                       Foreground="White"/>
+        </Border>
+    </Grid>
+</mah:MetroWindow>

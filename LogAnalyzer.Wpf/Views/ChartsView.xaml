@@ -1,0 +1,12 @@
+﻿<mah:MetroWindow x:Class="LogAnalyzer.Wpf.Views.ChartsView"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:oxy="http://oxyplot.org/wpf"
+                 xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+                 Title="График логов"
+                 Height="500" Width="800"
+                 WindowStartupLocation="CenterOwner">
+    <Grid Margin="10">
+        <oxy:PlotView Model="{Binding EventsOverTimeModel}" />
+    </Grid>
+</mah:MetroWindow>
